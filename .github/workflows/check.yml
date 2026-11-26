@@ -1,0 +1,42 @@
+# Checks 03-Work-Items of a Working Group repository, for its pull
+# requests. Working Group repositories call it from their
+# .github/workflows/work-items.yml:
+#
+#   uses: OSTERA-org-Working-Groups/wg-tools/.github/workflows/check.yml@v1
+#
+# It checks out the Working Group repository, and beside it, in
+# .wg-tools/ci/, this repository at the same commit as this workflow, so
+# the check always uses the work-items.pl of the same version. It compares
+# with the branch the pull request goes into, so a draft that changed after
+# its Working Group Last Call or Public Review is reported. Each problem is
+# shown on the pull request. An error makes the check fail; a warning or a
+# note does not.
+
+name: Check work items
+
+on:
+  workflow_call:
+
+jobs:
+  check:
+    name: Check work items
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Get wg-tools at the version of this workflow
+        uses: actions/checkout@v7
+        with:
+          repository: ${{ job.workflow_repository || 'OSTERA-org-Working-Groups/wg-tools' }}
+          ref: ${{ job.workflow_sha || 'main' }}
+          path: .wg-tools/ci
+      - name: Check the work item registries
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if [ -n "$BASE" ] && git cat-file -e "$BASE^{commit}" 2>/dev/null; then
+            perl .wg-tools/ci/work-items.pl check --base "$BASE"
+          else
+            perl .wg-tools/ci/work-items.pl check
+          fi

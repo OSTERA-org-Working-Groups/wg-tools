@@ -1,0 +1,59 @@
+# Builds the website of a Working Group repository from 06-Website with
+# Jekyll, and publishes it to GitHub Pages. Working Group repositories call
+# it from their .github/workflows/work-items.yml:
+#
+#   uses: OSTERA-org-Working-Groups/wg-tools/.github/workflows/pages.yml@v1
+#
+# The calling job must allow contents: read, pages: write, and id-token:
+# write. Before Jekyll runs, work-items.pl, from this repository at the same
+# commit as this workflow, checks 03-Work-Items, shows any problem on the
+# run, and prepares a page for each work item, with every format of each
+# draft. A problem never stops the build.
+
+name: Deploy website
+
+on:
+  workflow_call:
+
+jobs:
+  build:
+    name: Build website
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Get wg-tools at the version of this workflow
+        uses: actions/checkout@v7
+        with:
+          repository: ${{ job.workflow_repository || 'OSTERA-org-Working-Groups/wg-tools' }}
+          ref: ${{ job.workflow_sha || 'main' }}
+          path: .wg-tools/ci
+      - uses: actions/configure-pages@v6
+      - name: Check the work items and build their pages
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          # Compare with the commit before this push, when there is one, so
+          # a draft changed after its Last Call or Public Review is reported.
+          if [ -n "$BEFORE" ] && git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+            perl .wg-tools/ci/work-items.pl build --base "$BEFORE"
+          else
+            perl .wg-tools/ci/work-items.pl build
+          fi
+      - uses: actions/jekyll-build-pages@v1
+        with:
+          source: ./06-Website
+          destination: ./_site
+      - uses: actions/upload-pages-artifact@v5
+
+  deploy:
+    name: Deploy website
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

@@ -1,0 +1,22 @@
+# Tests wg-tools itself, on every push and pull request: work-items.pl must
+# compile, and tests/run.sh runs its commands on a small Working Group
+# repository, including the examples in docs/work-items.md. Tag a release
+# only when this passes.
+
+name: Test
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: perl -c work-items.pl
+      - run: sh tests/run.sh
