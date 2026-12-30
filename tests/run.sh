@@ -52,7 +52,8 @@ printf '\n2026-01-12\ny\n' | run approved --id abc >/dev/null
 expect "approved: draft 01, on 2026-01-12" run status
 printf '\n3\nNo comments received.\ny\n' | run last-call --id abc >/dev/null
 grep -q 'outcome: "No comments received."' 03-Work-Items/abc/registry.yaml || fail "last-call outcome"
-printf '2026-02-15\ny\n' | run published --id abc >/dev/null
+printf '\ny\n' | run published --id abc >/dev/null
+grep -q 'published: 2026-01-12' 03-Work-Items/abc/registry.yaml || fail "published suggests the date of the approval"
 expect "version 1.0: Published" run status
 run check >/dev/null || fail "check after the commands"
 

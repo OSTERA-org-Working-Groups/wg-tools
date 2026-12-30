@@ -29,7 +29,8 @@ use warnings;
 #                  dates, withdraws it, or records its outcome.
 #   public-review  The same, for a Public Review.
 #   approved       Records the draft the Working Group approved, and the date.
-#   published      Records the date the version was published.
+#   published      Records the publication date of the version, which is the
+#                  date it was approved.
 #
 # Each shows what it will write, and changes registry.yaml only when that is
 # confirmed. They work on the newest version, unless asked otherwise, and
@@ -1857,7 +1858,9 @@ sub editItem {
             return 0 unless askYes('Record the publication anyway', 0);
         }
         print "It is recorded as published on $version->{published}.\n" unless isEmpty($version->{published});
-        my $date = askDate("Date version $v was published", isEmpty($version->{published}) ? $today : $version->{published}, $approved, "the approval ($approval->{date})", 1);
+        print "The publication date is the date on the cover page. It is the date the version was approved,\nnot the day it appeared on the website.\n";
+        my $suggested = !isEmpty($version->{published}) ? $version->{published} : defined $approved ? $approval->{date} : $today;
+        my $date = askDate("Publication date of version $v", $suggested, $approved, "the approval ($approval->{date})", 1);
         print "\nThis will set published: $date for version $v in $registry.\n";
         return 0 unless askYes('Write it', 1);
         return editRegistry($registry, "version $v published on $date", sub { setVersionField($_[0], $v, 'published', $date) },

@@ -6,7 +6,7 @@ A released draft gets its own page on the website, with every format it was rele
 
 * Each draft gets the next draft number. They start at 01 and go up by one.
 * Every draft **MUST** have a PDF. Please also release the formats it was written in, such as Word or LaTeX, with the same name: `draft-ts-jordan-jcs-02.pdf`, `draft-ts-jordan-jcs-02.docx`, and, for a format made of many files, a folder such as `draft-ts-jordan-jcs-02.latex/`. See [Naming Drafts](../work-items.md#naming-drafts).
-* A released draft **MUST NOT** change. Every change, however small, goes in a new draft.
+* A released draft **MUST NOT** change once it has been sent to a Working Group Last Call or a Public Review. Every change to its content goes in a new draft. See [Small Edits](#small-edits).
 * Every draft **MUST** also be uploaded to the [OSTERA Portal](https://member.ostera.org/), which holds the authoritative copy.
 
 ## Steps
@@ -62,6 +62,15 @@ Keep them (y/n) [y]:
 ```
 
 It then shows the files it will copy and the lines it will add, and asks `Write it (y/n)`.
+
+## Small Edits
+
+Adding the document number, or fixing a typo or something small in the front matter, does not need a new draft number:
+
+* **Before the draft is sent to a Last Call or a Public Review,** the authors, the editors, or the Secretariat can change its files. Copy the new files over the old ones, with the same names, and follow [Every Change](README.md#every-change), with `make update FORCE=1` at step 6. If you changed something that is also in `registry.yaml`, such as the authors or the citation, change it there too. Then upload the new files to the OSTERA Portal.
+* **After that,** the draft stays as it is. Tell the Secretariat about the edit, and it is made in the final PDF when the document is published.
+
+If you are not sure that an edit is small, release a new draft.
 
 ## Add a Format Later
 

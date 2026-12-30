@@ -21,7 +21,7 @@ The rules are in the [OSTERA Working Methods](https://ostera.org/policies/). If 
 | In Development | `make start-doc` | The Working Group accepted the baseline text. Then `make add-draft` for each draft, as often as the Working Group likes. |
 | Last Call | `make last-call` | A Working Group Last Call on a draft. At least one of at least 14 days is needed before publication. |
 | Public Review | `make public-review` | A Public Review on a draft, open to anyone. At least one of at least 30 days is needed before publication. |
-| Approved | `make approved` | The Working Group approved a draft as a final deliverable. |
+| Approved | `make approved` | A draft was approved for publication as a final deliverable. Sending it to a Last Call or a Public Review is not this approval. |
 | Published | `make published` | The Secretariat published it at [pub.ostera.org](https://pub.ostera.org/). |
 
 The Last Call, the Public Review, and the approval are separate events. They can happen in any order, or at the same time. For example, the Working Group can approve a draft at the same meeting that sends it to Last Call and Public Review, and if no comments come in, it is published without another approval.
@@ -47,7 +47,7 @@ Run them from the root of the Working Group repository. Type `make` on its own t
 | `make last-call` | Opens, changes, withdraws, or closes a Working Group Last Call |
 | `make public-review` | The same, for a Public Review |
 | `make approved` | Records the draft the Working Group approved, and when |
-| `make published` | Records the date a version was published |
+| `make published` | Records the publication date of a version, which is the date it was approved |
 | `make status` | Shows where each work item stands, and what it still needs |
 | `make update` | Writes `SHA512SUMS`, deletes clutter such as `.DS_Store`, and checks everything |
 | `make check` | Checks everything, and changes nothing |
@@ -93,5 +93,6 @@ A problem never stops the website from being built.
 
 ## What Never Changes
 
-* A released draft never changes. `SHA512SUMS` records its files, so any change is an error. Fix a mistake by releasing a new draft. If a change is on purpose, `make update FORCE=1` records it, but the pull request still reports a draft changed after its Last Call or Public Review.
+* A draft never changes once it has been sent to a Last Call or a Public Review. Fix a mistake by releasing a new draft. `SHA512SUMS` records the files of every released draft, so any change is an error. Before its Last Call and Public Review, `make update FORCE=1` records a [small edit](release-draft.md#small-edits). After that, the check on the pull request fails, even with `FORCE=1`.
 * A Last Call or Public Review is never deleted. End one early by withdrawing it.
+* A published document never changes. Tell the Secretariat about a mistake, so that it can be corrected.

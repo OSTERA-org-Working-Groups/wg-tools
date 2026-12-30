@@ -47,7 +47,7 @@ Every released draft **MUST** include a PDF. Working Groups are encouraged to al
 
 When a Working Group starts a new version of a document, for example v1.1 or v2.0, its drafts **MUST** be in a new folder named for the new version, and the draft numbers **MUST** start again at 01.
 
-The contents of a given released draft **MUST NOT** be changed after it has been sent to a Working Group Last Call or a Public Review. All changes **MUST** be in a new draft with a new draft number.
+The contents of a given released draft **MUST NOT** be changed after it has been sent to a Working Group Last Call or a Public Review. All changes **MUST** be in a new draft with a new draft number. Before that, a small edit, such as adding the document number or fixing a typo, does not need a new draft number. See [Small Edits](chair-guide/release-draft.md#small-edits).
 
 ## Commands
 
@@ -60,15 +60,15 @@ Everything in `registry.yaml` that changes from day to day is written by a comma
 | `make add-draft` | Adds a draft. It asks for the version (a new version is allowed), and for the path of each file of the draft, checks their names, and copies them into the version folder. Then it asks for the draft's fields, suggesting those of the draft before it, and the date it was released, suggesting today. |
 | `make last-call` | Opens a Working Group Last Call on a draft. It asks for the draft number (suggesting the latest), the first day (suggesting today), and the last day (suggesting 14 days later). If the draft already has one, it changes its dates, withdraws it, or records its outcome. |
 | `make public-review` | The same, for a Public Review, suggesting 30 days. |
-| `make approved` | Records the draft the Working Group approved as a final deliverable, and the date (suggesting today). |
-| `make published` | Records the date the version was published (suggesting today). |
+| `make approved` | Records the draft that was approved for publication as a final deliverable, and the date (suggesting today). |
+| `make published` | Records the publication date of the version, which is the date it was approved (suggesting that date). |
 | `make status` | Shows where each work item stands, and what it still needs before it can be published. |
 | `make update` | Deletes files that some computers leave behind, such as `.DS_Store`, writes `SHA512SUMS` in the folder for each version, and checks everything. Run it before you commit. |
 | `make check` | Checks everything, without changing anything. |
 
 The commands work on the newest version, or ask which version when it matters, and ask which work item when there is more than one. You can also name it, for example `make last-call ID=jcs`. Each command shows what it will write, and changes `registry.yaml` only when you confirm. Then it checks everything, and says what to fix.
 
-If a file of a released draft was changed or deleted after it was added to `SHA512SUMS`, `make update` reports an error, because a released draft must not change. Put the original back, or, if the change is on purpose, run `make update FORCE=1`, which records the change in `SHA512SUMS`.
+If a file of a released draft was changed or deleted after it was added to `SHA512SUMS`, `make update` reports an error, because a released draft normally does not change. Put the original back, or, if it is a [small edit](chair-guide/release-draft.md#small-edits), run `make update FORCE=1`, which records the change in `SHA512SUMS`.
 
 ## The Work Item Registry
 
@@ -146,7 +146,7 @@ The fields of the work item are:
 | Field | Required | Description |
 | --- | --- | --- |
 | `name` | Yes | The full name of the work item, with its short name in parentheses. |
-| `number` | No | The document number from the Secretariat, for example `OSTERA TS 1000`. Leave it empty until the Secretariat assigns one. |
+| `number` | No | The document number from the Secretariat, for example `OSTERA TS 1000`. Leave it empty until the Secretariat assigns one. `make add-draft` asks for it, or add it by hand if there will not be another draft. |
 | `type` | Once there is a draft | The type code the document is expected to have when it is published, for example `TS`. `make add-draft` takes it from the name of the first draft. |
 | `summary` | Once there is a draft | One sentence describing the work item. `make add-draft` asks for it. |
 | `versions` | Yes | Each version, oldest first, with the fields below. |
@@ -158,7 +158,7 @@ The fields of each version are:
 | `version` | Yes | The version number, always in double quotes, for example `"1.0"`. |
 | `started` | Once there is a draft | The date the baseline text was accepted, in `yyyy-mm-dd` format. Set it with `make start-doc`. If it is empty when the first draft is added, `make add-draft` sets it to that day. |
 | `approved` | No | The draft the Working Group approved as a final deliverable (`draft:`, such as `"02"`), and the date (`date:`, in `yyyy-mm-dd` format). Set it with `make approved`. Its date is also the date in the published document. |
-| `published` | No | The publication date, in `yyyy-mm-dd` format. Set it with `make published`. |
+| `published` | No | The publication date, in `yyyy-mm-dd` format. It is the date the document was approved, not the day it appeared on the website. Set it with `make published`, once the document is published. |
 | `drafts` | Yes | Each released draft of the version, oldest first, with the fields below, or `[]` before the first draft. |
 
 The fields of each draft are:

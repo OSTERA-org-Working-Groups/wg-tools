@@ -24,7 +24,7 @@ help:
 	@echo "make last-call       Open a Working Group Last Call, or change, withdraw, or record its outcome"
 	@echo "make public-review   The same, for a Public Review"
 	@echo "make approved        Record the draft the Working Group approved, and when"
-	@echo "make published       Record the date a version was published"
+	@echo "make published       Record the publication date of a version, which is the date it was approved"
 	@echo "make status          Show where each work item stands"
 	@echo "make update          Run before you commit: write SHA512SUMS and check everything"
 	@echo "make check           Check without changing anything (BASE=origin/main to compare with main)"
