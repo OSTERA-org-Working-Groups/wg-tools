@@ -57,7 +57,8 @@ Everything in `registry.yaml` that changes from day to day is written by a comma
 | --- | --- |
 | `make init-doc` | Adds a work item that is only Planned. It asks for the short name, full name, and version, and writes the work item's folder, its version folder, and `registry.yaml`. For an existing work item, it adds a new version. |
 | `make start-doc` | The same, and also asks for the date the baseline text was accepted (suggesting today), which starts In Development. For a version that already exists, it records or changes that date. You do not need to run `make init-doc` first. |
-| `make add-draft` | Adds a draft. It asks for the version (a new version is allowed), and for the path of each file of the draft, checks their names, and copies them into the version folder. Then it asks for the draft's fields, suggesting those of the draft before it, and the date it was released, suggesting today. |
+| `make add-draft` | Adds a draft. It asks for the version (a new version is allowed), and for the path of each file of the draft, checks their names, and copies them into the version folder. Then it asks for the draft's fields, suggesting those of the draft before it, and the date it was released, suggesting today. At the end, it checks the PDF, as `make check-pdf` does. |
+| `make check-pdf` | Checks any PDF on your computer, and changes nothing, for example `make check-pdf FILE=~/Downloads/draft-ts-jordan-jcs-02.pdf`. See [Checking a PDF](#checking-a-pdf). |
 | `make last-call` | Opens a Working Group Last Call on a draft. It asks for the draft number (suggesting the latest), the first day (suggesting today), and the last day (suggesting 14 days later). If the draft already has one, it changes its dates, withdraws it, or records its outcome. |
 | `make public-review` | The same, for a Public Review, suggesting 30 days. |
 | `make approved` | Records the draft that was approved for publication as a final deliverable, and the date (suggesting today). |
@@ -220,3 +221,25 @@ The status shown on the website (upcoming, open, closed, or withdrawn) is worked
 Every pull request that changes this folder is checked automatically, and so is every push to main when the site is rebuilt. Each problem is shown on the pull request or on the workflow run. An **error** means the website would be wrong or incomplete, for example `make update` was not run, a draft has no PDF, or a draft is not in `registry.yaml`, and it makes the check on the pull request fail. A **warning**, for example a draft released in the future, does not. A **note**, for example a Public Review shorter than 30 days, is only for information. The check also reports a draft that was changed or deleted after its Working Group Last Call or Public Review, and a Last Call or Public Review that was removed. A problem never stops the website from being built.
 
 To run the check on its own, without changing anything, run `make check`. To also compare with the main branch on GitHub, run `git fetch` and then `make check BASE=origin/main`.
+
+### Checking a PDF
+
+`make check-pdf` checks a PDF with the same checks that the Secretariat uses before it publishes a document. It changes nothing, and it does not send the PDF anywhere. The file can be anywhere on your computer:
+
+```
+make check-pdf FILE=~/Downloads/draft-ts-jordan-jcs-02.pdf
+```
+
+It compares the cover page with `registry.yaml`, and the Notice, Copyright, Document Status, and other standard sections with the current official OSTERA text. It also looks for text from the template that was not filled in, wrong page numbers in the table of contents, links to private files, and comments that were left in the PDF. Each line starts with one of these:
+
+| Mark | Meaning |
+| --- | --- |
+| `ok` | It is right |
+| `LOOK` | It may be right, so please look at it |
+| `CHANGE` | It is wrong, and has to be fixed before the document can be published |
+
+**These are only warnings. They never stop a draft.** It is easier to fix them in the next draft than just before publication. `make add-draft` shows them at the end, and each pull request that adds a PDF shows them too.
+
+A PDF whose name starts with `draft` is checked as a draft. To see what it still needs before it can be published, add `STAGE=final`. If the short name is not in the name of the file, add it, such as `ID=jcs`.
+
+The first time, it downloads the checks (about 8 MB). After that, it only downloads them when they change.

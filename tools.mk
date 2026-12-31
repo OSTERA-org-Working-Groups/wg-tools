@@ -13,14 +13,17 @@ SCRIPT := $(TOOLS_DIR)/work-items.pl
 BASE   ?=
 FORCE  ?=
 ID     ?=
+FILE   ?=
+STAGE  ?=
 
 .DEFAULT_GOAL := help
-.PHONY: help update check build clean status init-doc start-doc add-draft last-call public-review approved published tools
+.PHONY: help update check build clean status init-doc start-doc add-draft last-call public-review approved published check-pdf tools
 
 help:
 	@echo "make init-doc        Add a work item, or a new version of one, that is only Planned"
 	@echo "make start-doc       The same, with the date the baseline text was accepted, or record that date"
 	@echo "make add-draft       Add a draft: copy its files in, and fill in its fields"
+	@echo "make check-pdf       Check any PDF, without changing anything: FILE=~/Downloads/x.pdf"
 	@echo "make last-call       Open a Working Group Last Call, or change, withdraw, or record its outcome"
 	@echo "make public-review   The same, for a Public Review"
 	@echo "make approved        Record the draft the Working Group approved, and when"
@@ -49,6 +52,11 @@ clean status:
 
 init-doc start-doc add-draft last-call public-review approved published:
 	@$(PERL) $(SCRIPT) $@ $(if $(ID),--id $(ID))
+
+# check-pdf changes nothing, so it can be used on any PDF, at any time.
+check-pdf:
+	@test -n "$(FILE)" || { echo "usage: make check-pdf FILE=<PDF>, for example FILE=~/Downloads/draft-ts-jordan-jcs-02.pdf"; exit 2; }
+	@$(PERL) $(SCRIPT) check-pdf --file "$(FILE)" $(if $(STAGE),--stage $(STAGE)) $(if $(ID),--id $(ID))
 
 # The Makefile downloads the commands again once a day. This forgets the
 # last download, so the next make command downloads them right away.

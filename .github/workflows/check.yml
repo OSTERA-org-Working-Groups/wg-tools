@@ -11,6 +11,11 @@
 # its Working Group Last Call or Public Review is reported. Each problem is
 # shown on the pull request. An error makes the check fail; a warning or a
 # note does not.
+#
+# It then checks the PDF of every draft the pull request adds or changes,
+# with the checks the Secretariat uses before it publishes a document (see
+# check-pdf in work-items.pl). These are only warnings, and never make the
+# check fail.
 
 name: Check work items
 
@@ -39,4 +44,13 @@ jobs:
             perl .wg-tools/ci/work-items.pl check --base "$BASE"
           else
             perl .wg-tools/ci/work-items.pl check
+          fi
+      - name: Check the PDFs of the drafts (only warnings)
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if [ -n "$BASE" ] && git cat-file -e "$BASE^{commit}" 2>/dev/null; then
+            perl .wg-tools/ci/work-items.pl check-pdf --base "$BASE"
           fi

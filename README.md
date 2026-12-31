@@ -12,9 +12,9 @@ The layouts, styles, and scripts of the websites are shared the same way, in the
 
 | File | Purpose |
 | --- | --- |
-| `work-items.pl` | The script behind every command. It checks `03-Work-Items`, changes `registry.yaml` when a command asks it to, and prepares the website. It needs only Perl. |
+| `work-items.pl` | The script behind every command. It checks `03-Work-Items`, changes `registry.yaml` when a command asks it to, and prepares the website. It needs only Perl. The checks of a PDF are not in it: it downloads them (see [The Checks of a PDF](#the-checks-of-a-pdf)). |
 | `tools.mk` | The `make` commands. A Working Group's `Makefile` downloads it with `work-items.pl`, and includes it. |
-| `.github/workflows/check.yml` | The check of `03-Work-Items` on each pull request of a Working Group repository |
+| `.github/workflows/check.yml` | The check of `03-Work-Items`, and of the PDFs of new drafts, on each pull request of a Working Group repository |
 | `.github/workflows/pages.yml` | The build and publication of each Working Group website |
 | `.github/workflows/test.yml` | The tests of this repository |
 | `docs/` | The documentation of the folders of a Working Group repository, linked from the README in each folder, and the Chair Guide |
@@ -29,6 +29,12 @@ Each Working Group repository, created from [wg-template](https://github.com/OST
 * The README in each folder links to the documentation in `docs/`, at the same version
 
 So the commands on a Chair's computer and the checks on GitHub are always the same version.
+
+## The Checks of a PDF
+
+`make check-pdf`, `make add-draft`, and the check of each pull request look for mistakes in the PDF of a draft. The checks are not in this repository. They are in pubcheck, in the [publications](https://github.com/OSTERA-org/publications) repository, which is the program that the Secretariat uses to publish. So there is only one set of checks, and a Chair and the Secretariat always see the same result.
+
+GitHub builds pubcheck each time it changes. `work-items.pl` downloads it into `.wg-tools/pubcheck/`, checks its SHA-512 sum, and downloads it again only when there is a newer one. A new check needs no change here, and no new `v1`. What it finds is only a warning, and never stops a draft.
 
 ## Versions
 

@@ -13,6 +13,8 @@ A released draft gets its own page on the website, with every format it was rele
 
 Follow [Every Change](README.md#every-change), with `make add-draft` at step 6. Then upload the draft to the OSTERA Portal.
 
+Before you start, you can check the PDF, and fix what it finds: `make check-pdf FILE=~/Downloads/draft-ts-jordan-jcs-02.pdf`. See [Checking a PDF](../work-items.md#checking-a-pdf).
+
 `make add-draft` asks for:
 
 1. The version, suggesting the newest. Give a new one, such as `1.1`, to start a new version.
@@ -62,6 +64,8 @@ Keep them (y/n) [y]:
 ```
 
 It then shows the files it will copy and the lines it will add, and asks `Write it (y/n)`.
+
+After that, it checks the PDF, and marks each result `ok`, `LOOK`, or `CHANGE`. These are only warnings, and the draft is already added. Before the draft is sent to a Last Call or a Public Review, you can still fix the PDF (see [Small Edits](#small-edits)). Otherwise, fix them in the next draft.
 
 ## Small Edits
 

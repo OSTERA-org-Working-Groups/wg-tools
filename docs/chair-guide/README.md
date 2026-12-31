@@ -43,7 +43,8 @@ Run them from the root of the Working Group repository. Type `make` on its own t
 | --- | --- |
 | `make init-doc` | Adds a work item that is only Planned, or a new version of one |
 | `make start-doc` | The same, with the date the baseline text was accepted |
-| `make add-draft` | Copies a draft's files in, and records the draft |
+| `make add-draft` | Copies a draft's files in, and records the draft. Then it checks the PDF |
+| `make check-pdf FILE=<PDF>` | Checks any PDF, and changes nothing. See [Checking a PDF](../work-items.md#checking-a-pdf) |
 | `make last-call` | Opens, changes, withdraws, or closes a Working Group Last Call |
 | `make public-review` | The same, for a Public Review |
 | `make approved` | Records the draft the Working Group approved, and when |

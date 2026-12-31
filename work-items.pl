@@ -25,6 +25,8 @@ use warnings;
 #                  version, it only records that date.
 #   add-draft      A new draft of a version: copies its files in, and asks
 #                  for its fields, suggesting those of the draft before it.
+#   check-pdf      Checks a PDF, with the checks of the Secretariat, and
+#                  changes nothing
 #   last-call      Opens a Working Group Last Call on a draft, or changes its
 #                  dates, withdraws it, or records its outcome.
 #   public-review  The same, for a Public Review.
@@ -155,9 +157,10 @@ my $changesPlaceholder = qr/^What changed since /;
 # Command line
 # ------------------------------------------------------------------------
 
-my %commands = map { $_ => 1 } qw(update check build clean status init-doc start-doc add-draft last-call public-review approved published);
+my %commands = map { $_ => 1 } qw(update check build clean status init-doc start-doc add-draft last-call public-review approved published check-pdf);
 my $command = shift @ARGV // '';
-my ($base, $strict, $force, $onlyId) = ('', 0, 0, '');
+my ($base, $strict, $force, $onlyId, $pdfFile, $stage) = ('', 0, 0, '', '', '');
+my @newPdfs;   # the PDFs that add-draft copied in
 while (@ARGV) {
     my $arg = shift @ARGV;
     if ($arg eq '--base') {
@@ -166,6 +169,10 @@ while (@ARGV) {
         $strict = 1;
     } elsif ($arg eq '--force') {
         $force = 1;
+    } elsif ($arg eq '--file') {
+        $pdfFile = shift @ARGV // die "error: --file needs a PDF\n";
+    } elsif ($arg eq '--stage') {
+        $stage = shift @ARGV // die "error: --stage needs draft or final\n";
     } elsif ($arg eq '--id') {
         $onlyId = shift @ARGV // die "error: --id needs the short name of a work item, such as jcs\n";
     } else {
@@ -173,7 +180,7 @@ while (@ARGV) {
     }
 }
 
-die "usage: perl work-items.pl update [--force] | check [--base COMMIT] [--strict] | status | build [--base COMMIT] | clean | init-doc | start-doc | add-draft | last-call | public-review | approved | published (the last five take --id ID)\n"
+die "usage: perl work-items.pl update [--force] | check [--base COMMIT] [--strict] | status | build [--base COMMIT] | clean | init-doc | start-doc | add-draft | last-call | public-review | approved | published (the last five take --id ID) | check-pdf --file PDF [--stage draft|final] [--id ID] | check-pdf --base COMMIT\n"
     unless $commands{$command};
 die "error: run this from the root of the repository (no $sourceDir folder here)\n"
     unless -d $sourceDir;
@@ -188,6 +195,10 @@ my ($errorCount, $warningCount) = (0, 0);
 my %scans;    # $scans{$id}{$version} = the drafts found in that folder
 my $today = strftime('%Y-%m-%d', localtime);
 
+if ($command eq 'check-pdf') {
+    checkPdf();
+    exit 0;
+}
 if ($command eq 'update') {
     removeClutter();
     updateSums();
@@ -207,6 +218,11 @@ checkHistory($base) if $base ne '';
 
 if ($command eq 'build') {
     build($items);
+}
+
+if (@newPdfs) {
+    print "\nChecking the PDF. These are only warnings, and the draft is already added.\n";
+    runPubcheck('', $_) foreach @newPdfs;
 }
 
 printSummary();
@@ -1852,7 +1868,130 @@ sub addDraft {
             if $setStarted ne '';
     }
     updateSums();
+    @newPdfs = grep { /\.pdf$/ && -f $_ } map { "$dir/$_->[1]" } @files if $ok;
     return 1;
+}
+
+# ------------------------------------------------------------------------
+# check-pdf
+# ------------------------------------------------------------------------
+
+# The checks of a PDF are not here. They are in pubcheck, the program the
+# Secretariat publishes with, so that a chair and the Secretariat always see
+# the same result. GitHub builds it for each kind of computer when it
+# changes, and this script downloads it. PUBCHECK_URL is for the tests.
+my $pubcheckUrl;
+my $pubcheckDir;
+
+# checkPdf - check-pdf: checks one PDF, or, with --base, every PDF of a
+# draft that changed since that commit. It changes nothing, and what it
+# finds never makes the command fail.
+sub checkPdf {
+    if ($pdfFile ne '') {
+        runPubcheck($stage, localPath($pdfFile));
+        return;
+    }
+    die "error: name the PDF, for example: make check-pdf FILE=~/Downloads/draft-ts-jordan-jcs-02.pdf\n" if $base eq '';
+    my @list = gitLines('diff', '--name-only', '--diff-filter=AMR', "$base...HEAD", '--', $sourceDir);
+    my @pdfs = grep { m{/(draft-[a-z0-9-]+\.pdf)$} && $1 =~ $draftNameRegex && -f $_ } @list;
+    print "No PDF of a draft was added or changed.\n" unless @pdfs;
+    runPubcheck($stage, $_) foreach @pdfs;
+}
+
+# runPubcheck - Checks one PDF with pubcheck, and compares it with the
+# registry.yaml here, when this Working Group has the work item.
+sub runPubcheck {
+    my ($at, $file) = @_;
+    if (!-f $file) {
+        print "error: there is no file $file\n";
+        return;
+    }
+    my $program = getPubcheck() or return;
+    (my $name = $file) =~ s{^.*[/\\]}{};
+    my $id = $onlyId;
+    $id = $2 if $id eq '' && $name =~ $draftNameRegex;
+    $id = lc $1 if $id eq '' && $name =~ /^OSTERA-[A-Z]+-[0-9]+-[0-9]+-([A-Za-z0-9]+)-v/;
+    my @options;
+    push @options, '-stage', $at if $at ne '';
+    push @options, '-id', $id if $id ne '';
+    push @options, '-github' if $ENV{GITHUB_ACTIONS};
+    my $record = "$pubcheckDir/registry.json";
+    my $registry = "$sourceDir/$id/registry.yaml";
+    if ($id =~ /^[a-z][a-z0-9]*$/ && -f $registry) {
+        my $item = readRegistry($registry, readFile($registry), 1);
+        if (ref $item eq 'HASH') {
+            open(my $out, '>:raw', $record) or die "error: cannot write $record: $!\n";
+            print $out JSON::PP->new->canonical->encode(emptyToNull($item));
+            close($out) or die "error: cannot write $record: $!\n";
+            push @options, '-record', $record;
+            my $config = -f "$siteDir/_config.yml" ? readFile("$siteDir/_config.yml") : '';
+            push @options, '-wg', $1 if $config =~ /^short_title:\s*"?([^"\n]+?)"?\s*$/m;
+        }
+    }
+    print "\n";
+    $| = 1;
+    system($program, 'check-pdf', @options, $file);
+    print "warning: the PDF could not be checked\n" if $? != 0;
+    unlink $record;
+}
+
+# getPubcheck - Returns the path of pubcheck. It is downloaded when it is
+# not here, or when there is a newer one, and it is only used when its
+# SHA-512 sum is right. Without a network connection, the copy that is here
+# is used. Returns nothing, after saying why, when there is none.
+my $pubcheckReady;
+sub getPubcheck {
+    return $pubcheckReady if defined $pubcheckReady;
+    $pubcheckUrl = $ENV{PUBCHECK_URL} || 'https://github.com/OSTERA-org/publications/releases/download/pubcheck';
+    $pubcheckDir = '.wg-tools/pubcheck';
+    $pubcheckReady = '';
+    my $system = $^O =~ /^(?:MSWin32|msys|cygwin)$/ ? 'windows' : $^O;
+    my $machine = $system eq 'windows' ? 'amd64' : `uname -m`;
+    chomp $machine;
+    $machine = { x86_64 => 'amd64', aarch64 => 'arm64' }->{$machine} // $machine;
+    # An Intel copy of perl on an Apple computer says x86_64, and works too.
+    my $name = "pubcheck-$system-$machine" . ($system eq 'windows' ? '.exe' : '');
+    my $path = "$pubcheckDir/$name";
+    make_path($pubcheckDir);
+
+    my $sums = "$pubcheckDir/SHA512SUMS";
+    my $want = '';
+    if (download("$pubcheckUrl/SHA512SUMS", "$sums.new")) {
+        ($want) = readFile("$sums.new") =~ /^([0-9a-f]{128}) [ *]\Q$name\E$/m;
+        if (!defined $want) {
+            unlink "$sums.new";
+            print "warning: the PDF is not checked, because there is no pubcheck for this computer ($system, $machine)\n";
+            return '';
+        }
+        rename("$sums.new", $sums);
+    } elsif (-f $sums) {
+        ($want) = readFile($sums) =~ /^([0-9a-f]{128}) [ *]\Q$name\E$/m;
+        $want //= '';
+    }
+    unlink "$sums.new";
+    if (!-f $path || $want eq '' || fileSum($path) ne $want) {
+        print "Getting the PDF checks (about 8 MB) ...\n";
+        if ($want eq '' || !download("$pubcheckUrl/$name", "$path.new")) {
+            unlink "$path.new";
+            print "warning: the PDF is not checked, because the checks could not be downloaded from $pubcheckUrl\n";
+            return '';
+        }
+        if (fileSum("$path.new") ne $want) {
+            unlink "$path.new";
+            print "warning: the PDF is not checked, because the SHA-512 sum of the downloaded checks is wrong. Try again in a few minutes\n";
+            return '';
+        }
+        chmod 0755, "$path.new";
+        rename("$path.new", $path) or die "error: cannot write $path: $!\n";
+    }
+    return $pubcheckReady = $path;
+}
+
+# download - Downloads a file with curl, as the Makefile does. Returns true
+# if it worked.
+sub download {
+    my ($url, $path) = @_;
+    return system('curl', '-fsL', '--max-time', '120', '-o', $path, $url) == 0;
 }
 
 # ------------------------------------------------------------------------

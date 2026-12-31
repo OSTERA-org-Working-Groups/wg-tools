@@ -13,6 +13,19 @@ cd "$tmp"
 mkdir -p 03-Work-Items 06-Website files
 run() { perl "$script" "$@"; }
 
+# A pubcheck that only says what it was asked, instead of the real one from
+# GitHub. The checks themselves are tested in the publications repository.
+PUBCHECK_URL="file://$tmp/release"
+export PUBCHECK_URL
+unset GITHUB_ACTIONS
+mkdir release
+system=$(uname -s | tr 'A-Z' 'a-z')
+machine=$(uname -m | sed 's/x86_64/amd64/; s/aarch64/arm64/')
+fake="release/pubcheck-$system-$machine"
+sums() { (cd release && if command -v sha512sum >/dev/null; then sha512sum pubcheck-*; else shasum -a 512 pubcheck-*; fi > SHA512SUMS); }
+printf '#!/bin/sh\necho "asked: $*"\nwhile [ $# -gt 1 ]; do test "$1" = -record && cat "$2" && echo; shift; done\nexit 0\n' > "$fake"
+sums
+
 fail() { echo "FAILED: $1"; exit 1; }
 expect() {
     # expect <text> <command...>: the output of the command must contain text
@@ -42,7 +55,8 @@ expect "version 1.0: In Development" run status
 printf '%%PDF abc' > files/draft-tn-abc-01.pdf
 mkdir -p files/draft-tn-abc-01.latex && echo x > files/draft-tn-abc-01.latex/main.tex
 printf 'abc\n\nfiles/draft-tn-wrong-01.pdf\nfiles/draft-tn-abc-01.pdf\nfiles/draft-tn-abc-01.latex\n\nA summary.\n\n2026-01-10\ny\nAn Author\nAn Org\n\nn\nn\nn\nA. Author, "ABC," OSTERA.\nJSON\ny\n' \
-    | perl "$script" add-draft --id abc >/dev/null
+    | perl "$script" add-draft --id abc > added.txt
+grep -q 'asked: check-pdf -id abc -record .* 03-Work-Items/abc/v1.0/draft-tn-abc-01.pdf' added.txt || fail "add-draft checked the PDF"
 test -f 03-Work-Items/abc/v1.0/draft-tn-abc-01.pdf || fail "add-draft copied the PDF"
 test -f 03-Work-Items/abc/v1.0/draft-tn-abc-01.latex/main.tex || fail "add-draft copied the LaTeX folder"
 run check >/dev/null || fail "check after add-draft"
@@ -62,5 +76,26 @@ expect "no problems found" run build
 test -f 06-Website/_data/work_items/abc.json || fail "build wrote the data"
 grep -q '"status" : "Published"' 06-Website/_data/work_items/abc.json || fail "build wrote the stage"
 test -f 06-Website/work-items/abc/v1.0/draft-tn-abc-01.latex.zip || fail "build zipped the LaTeX folder"
+
+echo "5. check-pdf"
+printf 'title: "OSTERA ABC"\nshort_title: "A Better Canonicalization (ABC)"\n' > 06-Website/_config.yml
+expect 'asked: check-pdf -stage final -id abc -record .wg-tools/pubcheck/registry.json -wg A Better Canonicalization (ABC) files/draft-tn-abc-01.pdf' run check-pdf --file files/draft-tn-abc-01.pdf --stage final
+expect '"summary":"A summary."' run check-pdf --file files/draft-tn-abc-01.pdf
+expect 'asked: check-pdf files/other.pdf' sh -c "touch files/other.pdf; perl '$script' check-pdf --file files/other.pdf"
+expect "there is no file files/none.pdf" run check-pdf --file files/none.pdf
+printf '#!/bin/sh\necho "the new one"\nexit 1\n' > "$fake"
+rm -rf .wg-tools
+expect "SHA-512 sum of the downloaded checks is wrong" run check-pdf --file files/other.pdf
+sums
+expect "the new one" run check-pdf --file files/other.pdf
+run check-pdf --file files/other.pdf >/dev/null || fail "check-pdf must never fail"
+expect "the new one" env PUBCHECK_URL=file:///none perl "$script" check-pdf --file files/other.pdf
+rm -rf .wg-tools
+expect "could not be downloaded" env PUBCHECK_URL=file:///none perl "$script" check-pdf --file files/other.pdf
+git init -q . && git add 03-Work-Items && git -c user.name=t -c user.email=t@t commit -qm one
+expect "No PDF of a draft was added or changed" run check-pdf --base HEAD
+cp files/draft-tn-abc-01.pdf 03-Work-Items/abc/v1.0/draft-tn-abc-02.pdf
+git add 03-Work-Items && git -c user.name=t -c user.email=t@t commit -qm two
+expect "the new one" run check-pdf --base HEAD~1
 
 echo "All tests passed."
