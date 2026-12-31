@@ -1,0 +1,6 @@
+# Files the operating system leaves in folders
+.DS_Store
+._*
+Thumbs.db
+desktop.ini
+

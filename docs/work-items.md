@@ -61,7 +61,7 @@ Everything in `registry.yaml` that changes from day to day is written by a comma
 | `make last-call` | Opens a Working Group Last Call on a draft. It asks for the draft number (suggesting the latest), the first day (suggesting today), and the last day (suggesting 14 days later). If the draft already has one, it changes its dates, withdraws it, or records its outcome. |
 | `make public-review` | The same, for a Public Review, suggesting 30 days. |
 | `make approved` | Records the draft that was approved for publication as a final deliverable, and the date (suggesting today). |
-| `make published` | Records the publication date of the version, which is the date it was approved (suggesting that date). |
+| `make published` | Records the publication date of the version, which is the date on its cover page (suggesting today). It must be after its last Last Call or Public Review closed. |
 | `make status` | Shows where each work item stands, and what it still needs before it can be published. |
 | `make update` | Deletes files that some computers leave behind, such as `.DS_Store`, writes `SHA512SUMS` in the folder for each version, and checks everything. Run it before you commit. |
 | `make check` | Checks everything, without changing anything. |
@@ -158,7 +158,7 @@ The fields of each version are:
 | `version` | Yes | The version number, always in double quotes, for example `"1.0"`. |
 | `started` | Once there is a draft | The date the baseline text was accepted, in `yyyy-mm-dd` format. Set it with `make start-doc`. If it is empty when the first draft is added, `make add-draft` sets it to that day. |
 | `approved` | No | The draft the Working Group approved as a final deliverable (`draft:`, such as `"02"`), and the date (`date:`, in `yyyy-mm-dd` format). Set it with `make approved`. Its date is also the date in the published document. |
-| `published` | No | The publication date, in `yyyy-mm-dd` format. It is the date the document was approved, not the day it appeared on the website. Set it with `make published`, once the document is published. |
+| `published` | No | The publication date, in `yyyy-mm-dd` format. It is the date on the cover page of the published document. It can be later than the approval, and it must be after the last Last Call or Public Review closed. Set it with `make published`, once the document is published. |
 | `drafts` | Yes | Each released draft of the version, oldest first, with the fields below, or `[]` before the first draft. |
 
 The fields of each draft are:

@@ -48,12 +48,12 @@ test -f 03-Work-Items/abc/v1.0/draft-tn-abc-01.latex/main.tex || fail "add-draft
 run check >/dev/null || fail "check after add-draft"
 printf '\n2026-01-11\n2026-01-25\ny\n' | run last-call --id abc >/dev/null
 printf '\n2026-01-11\n2026-02-10\ny\n' | run public-review --id abc >/dev/null
-printf '\n2026-01-12\ny\n' | run approved --id abc >/dev/null
+printf '\n2026-01-12\ny\n' | run approved --id abc | grep -q 'conditional approval' || fail "approved says when it is conditional"
 expect "approved: draft 01, on 2026-01-12" run status
 printf '\n3\nNo comments received.\ny\n' | run last-call --id abc >/dev/null
 grep -q 'outcome: "No comments received."' 03-Work-Items/abc/registry.yaml || fail "last-call outcome"
-printf '\ny\n' | run published --id abc >/dev/null
-grep -q 'published: 2026-01-12' 03-Work-Items/abc/registry.yaml || fail "published suggests the date of the approval"
+printf '2026-02-10\n2026-02-11\ny\n' | run published --id abc | grep -q 'the day after the Public Review of draft 01 closes (2026-02-10)' || fail "published is after the Public Review"
+grep -q 'published: 2026-02-11' 03-Work-Items/abc/registry.yaml || fail "published wrote the date"
 expect "version 1.0: Published" run status
 run check >/dev/null || fail "check after the commands"
 

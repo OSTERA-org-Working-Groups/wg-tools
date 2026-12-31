@@ -47,7 +47,7 @@ Run them from the root of the Working Group repository. Type `make` on its own t
 | `make last-call` | Opens, changes, withdraws, or closes a Working Group Last Call |
 | `make public-review` | The same, for a Public Review |
 | `make approved` | Records the draft the Working Group approved, and when |
-| `make published` | Records the publication date of a version, which is the date it was approved |
+| `make published` | Records the publication date of a version, which is the date on its cover page |
 | `make status` | Shows where each work item stands, and what it still needs |
 | `make update` | Writes `SHA512SUMS`, deletes clutter such as `.DS_Store`, and checks everything |
 | `make check` | Checks everything, and changes nothing |

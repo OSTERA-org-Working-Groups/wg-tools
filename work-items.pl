@@ -30,7 +30,7 @@ use warnings;
 #   public-review  The same, for a Public Review.
 #   approved       Records the draft the Working Group approved, and the date.
 #   published      Records the publication date of the version, which is the
-#                  date it was approved.
+#                  date on its cover page.
 #
 # Each shows what it will write, and changes registry.yaml only when that is
 # confirmed. They work on the newest version, unless asked otherwise, and
@@ -958,6 +958,11 @@ sub checkVersion {
         warning($file, "$label is published, but none of its drafts has a recorded Public Review of at least $stepDays{public_review} days that was not withdrawn (Working Methods)");
     }
 
+    my ($closes, $last) = lastClose($version);
+    if (defined $date{published} && defined $closes && $date{published} <= $closes) {
+        warning($file, "$label: published $published must be after the $last");
+    }
+
     # The start, approval, and publication, against the drafts.
     my @all = grep { ref $_ eq 'HASH' } @$drafts;
     my $latest = $all[-1];
@@ -1409,6 +1414,23 @@ sub ask {
 
 # askDate - Asks for a date until it is one, on or after $earliest (a day
 # number, explained by $why) if given, and not in the future if $notFuture.
+# lastClose - Returns when the last Working Group Last Call or Public Review
+# of a version closes, in days, and what it is, or nothing when there is
+# none. A withdrawn one does not count.
+sub lastClose {
+    my ($version) = @_;
+    my ($closes, $name);
+    foreach my $draft (versionDrafts($version)) {
+        foreach my $step (qw(last_call public_review)) {
+            my $s = $draft->{$step};
+            next unless ref $s eq 'HASH' && isEmpty($s->{withdrawn});
+            my $c = dateDays($s->{closes});
+            ($closes, $name) = ($c, "$stepNames{$step} of draft $draft->{draft} closes ($s->{closes})") if defined $c && (!defined $closes || $c > $closes);
+        }
+    }
+    return ($closes, $name);
+}
+
 sub askDate {
     my ($question, $default, $earliest, $why, $notFuture) = @_;
     while (1) {
@@ -1858,9 +1880,11 @@ sub editItem {
             return 0 unless askYes('Record the publication anyway', 0);
         }
         print "It is recorded as published on $version->{published}.\n" unless isEmpty($version->{published});
-        print "The publication date is the date on the cover page. It is the date the version was approved,\nnot the day it appeared on the website.\n";
-        my $suggested = !isEmpty($version->{published}) ? $version->{published} : defined $approved ? $approval->{date} : $today;
-        my $date = askDate("Publication date of version $v", $suggested, $approved, "the approval ($approval->{date})", 1);
+        print "The publication date is the date on the cover page of the published document.\nThe Secretariat gives it to you.\n";
+        my ($earliest, $why) = ($approved, "the approval (" . ($approval->{date} // '') . ")");
+        my ($closes, $last) = lastClose($version);
+        ($earliest, $why) = ($closes + 1, dayDate($closes + 1) . ", the day after the $last") if defined $closes && (!defined $earliest || $closes >= $earliest);
+        my $date = askDate("Publication date of version $v", isEmpty($version->{published}) ? $today : $version->{published}, $earliest, $why, 1);
         print "\nThis will set published: $date for version $v in $registry.\n";
         return 0 unless askYes('Write it', 1);
         return editRegistry($registry, "version $v published on $date", sub { setVersionField($_[0], $v, 'published', $date) },
@@ -1876,6 +1900,11 @@ sub editItem {
         print "The Working Group last approved draft $approval->{draft} on $approval->{date}.\n" unless isEmpty($approval->{date});
         my $date = askDate("Date the Working Group approved draft $n", $today, $released, "the release of draft $n ($draft->{released})", 1);
         my @fields = (['draft', "\"$n\""], ['date', $date]);
+        my ($closes, $last) = lastClose($version);
+        if (!defined $closes || dateDays($date) < $closes) {
+            print "\nThis is before " . (defined $closes ? "the $last" : 'the draft had a Last Call or a Public Review')
+                . ",\nso it is a conditional approval. It only counts if the draft does not change because of it.\nA new draft needs its own approval.\n";
+        }
         print "\nThis will set, for version $v in $registry:\n\n    approved:\n      draft: \"$n\"\n      date: $date\n\n";
         return 0 unless askYes('Write it', 1);
         return editRegistry($registry, "version $v approved (draft $n, on $date)", sub { setVersionField($_[0], $v, 'approved', \@fields) },
